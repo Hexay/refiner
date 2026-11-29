@@ -72,6 +72,50 @@ def test_iter_frames_respects_clip_bounds(tmp_path) -> None:
     assert all(frame.timestamp_s >= 0.0 for frame in frames)
 
 
+def test_iter_frames_excludes_frame_at_clip_end(tmp_path) -> None:
+    path = tmp_path / "video.mp4"
+    _write_video(path, num_frames=5, fps=5)
+    video = mdr.video.VideoFile(
+        DataFile.resolve(path),
+        from_timestamp_s=0.2,
+        to_timestamp_s=0.6,
+    )
+
+    frames = asyncio.run(_collect_frames(video))
+
+    assert [frame.timestamp_s for frame in frames] == pytest.approx([0.0, 0.2])
+
+
+def test_video_stream_writer_does_not_duplicate_episode_boundary_frame(
+    tmp_path,
+) -> None:
+    import av
+
+    path = tmp_path / "video.mp4"
+    _write_video(path, num_frames=6, fps=10)
+    writer = VideoStreamWriter(
+        folder=DataFolder.resolve(tmp_path / "out"),
+        stream_key="camera",
+        transcode_config=VideoTranscodeConfig(),
+        video_bytes_limit=1024 * 1024,
+        output_rel_template="videos/{stream_key}/file-{file_index:03d}.mp4",
+    )
+
+    segments = [
+        asyncio.run(
+            mdr.video.VideoFile(
+                DataFile.resolve(path), from_timestamp_s=start, to_timestamp_s=end
+            ).write_to(writer, force_transcode=True)
+        ).segment
+        for start, end in [(0.0, 0.3), (0.3, 0.6)]
+    ]
+    writer.close()
+
+    assert [segment.to_timestamp for segment in segments] == pytest.approx([0.3, 0.6])
+    with av.open(str(tmp_path / "out/videos/camera/file-000.mp4")) as container:
+        assert sum(1 for _ in container.decode(container.streams.video[0])) == 6
+
+
 def test_iter_frames_rebases_to_first_emitted_frame(tmp_path) -> None:
     path = tmp_path / "video.mp4"
     _write_video(path, num_frames=5, fps=5)

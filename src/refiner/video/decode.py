@@ -284,7 +284,7 @@ def _iter_selected_frames(
             continue
         if ts + _FRAME_TIMESTAMP_EPSILON_S < clip_from:
             continue
-        if clip_to is not None and ts - _FRAME_TIMESTAMP_EPSILON_S >= clip_to:
+        if clip_to is not None and ts + _FRAME_TIMESTAMP_EPSILON_S >= clip_to:
             break
         yield frame
 

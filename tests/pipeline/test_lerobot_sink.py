@@ -362,7 +362,7 @@ def _sampled_frame_count(
             timestamp = float(frame.pts * frame.time_base)
             if timestamp + 1e-6 < from_ts:
                 continue
-            if to_ts is not None and timestamp - 1e-6 >= to_ts:
+            if to_ts is not None and timestamp + 1e-6 >= to_ts:
                 break
             frame_count += 1
 

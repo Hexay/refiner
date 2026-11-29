@@ -72,6 +72,9 @@ def keep_middle(row):
 This does not immediately rewrite the media file. The writer later decides
 whether to remux or transcode the selected time range.
 
+The range is half-open: a frame at exactly `to_timestamp_s` belongs to the next
+clip, not this one.
+
 ## Related pages
 
 - [Files and Videos Reader](../reading-data/files-and-videos.md)
